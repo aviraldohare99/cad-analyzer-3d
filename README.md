@@ -2,7 +2,7 @@
 
 Full-stack engineering asset analysis and revision diffing platform supporting both **2D engineering drawings** (AI-powered title block, BOM, callout extraction & visual diff) and **3D CAD meshes** (programmatic geometry metrics, interactive WebGL inspection, and KD-Tree spatial revision diffing).
 
-![3D CAD Revision Diff Demo](docs/3d-diff-demo.png)
+
 
 ## Features
 
