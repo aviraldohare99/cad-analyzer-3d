@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cad-postgres
+    environment:
+      POSTGRES_DB: drawing_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d drawing_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  cad-worker:
+    build:
+      context: ./cad-worker
+      dockerfile: Dockerfile
+    container_name: cad-worker
+    environment:
+      APP_UPLOAD_DIR: /app/uploads
+    ports:
+      - "8001:8001"
+    volumes:
+      - uploads:/app/uploads
+
+  backend:
+    build:
+      context: ./backend/drawing-analyzer/drawing-analyzer
+      dockerfile: Dockerfile
+    container_name: cad-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      cad-worker:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/drawing_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      APP_UPLOAD_DIR: /app/uploads
+      CAD_WORKER_URL: http://cad-worker:8001
+    ports:
+      - "8080:8080"
+    volumes:
+      - uploads:/app/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: cad-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  pgdata:
+  uploads:
